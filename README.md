@@ -26,6 +26,44 @@ This project is developed as part of a frontend assignment and demonstrates clea
 Each product contains the following fields:
 
 - Name (required)
+  product-management-dashboard/
+│
+├── node_modules/
+│
+├── public/
+│   └── vite.svg
+│
+├── src/
+│   │
+│   ├── assets/
+│   │   └── react.svg
+│   │
+│   ├── components/
+│   │   ├── Pagination.jsx        # Handles pagination logic & UI
+│   │   ├── ProductCard.jsx       # Card view for products
+│   │   ├── ProductForm.jsx       # Add/Edit product form with validation
+│   │   ├── ProductTable.jsx      # List/Table view for products
+│   │   ├── ViewToggle.jsx        # Toggle between List & Card views
+│   │   └── ThemeToggle.jsx       # (Optional) Light/Dark theme toggle
+│   │
+│   ├── hooks/
+│   │   └── useDebounce.js        # Custom hook for 500ms debounced search
+│   │
+│   ├── App.jsx                   # Main application logic
+│   ├── App.css                   # App-level styles
+│   ├── index.css                 # Global styles
+│   └── main.jsx                  # Application entry point
+│
+├── .gitignore
+├── eslint.config.js
+├── index.html
+├── package.json
+├── package-lock.json
+├── postcss.config.js
+├── tailwind.config.js
+├── vite.config.js
+└── README.md
+
 - Price (number, required)
 - Category (required)
 - Stock (number)
