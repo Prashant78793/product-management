@@ -162,7 +162,15 @@ function generateId() {
 }
 
 export default function App() {
-  const [products, setProducts] = useState(SAMPLE_PRODUCTS)
+  // Load products from localStorage when available to persist order/edits
+  const [products, setProducts] = useState(() => {
+    try {
+      const raw = localStorage.getItem('products')
+      return raw ? JSON.parse(raw) : SAMPLE_PRODUCTS
+    } catch (e) {
+      return SAMPLE_PRODUCTS
+    }
+  })
   const [view, setView] = useState('list') // 'list' or 'card'
   const [query, setQuery] = useState('')
   const debouncedQuery = useDebounce(query, 500)
@@ -173,6 +181,9 @@ export default function App() {
 
   const [currentPage, setCurrentPage] = useState(1)
   const pageSize = 6
+
+  // drag state for reordering in card view
+  const [dragId, setDragId] = useState(null)
 
   const openAddForm = useCallback(() => {
     setEditingProduct(null)
@@ -206,6 +217,11 @@ export default function App() {
     setProducts((prev) => prev.filter((p) => p.id !== id))
   }, [])
 
+  // Persist products to localStorage whenever they change
+  React.useEffect(() => {
+    try { localStorage.setItem('products', JSON.stringify(products)) } catch (e) {}
+  }, [products])
+
   const filtered = useMemo(() => {
     const q = (debouncedQuery || '').trim().toLowerCase()
     if (!q) return products
@@ -215,13 +231,44 @@ export default function App() {
   const total = filtered.length
   const totalPages = Math.max(1, Math.ceil(total / pageSize))
 
-  // Keep page in bounds when products change
-  if (currentPage > totalPages) setCurrentPage(totalPages)
+  // Keep page in bounds when products change (do not set state during render)
+  React.useEffect(() => {
+    if (currentPage > totalPages) setCurrentPage(totalPages)
+  }, [currentPage, totalPages])
 
   const paginated = useMemo(() => {
     const start = (currentPage - 1) * pageSize
     return filtered.slice(start, start + pageSize)
   }, [filtered, currentPage])
+
+  // Drag & drop handlers for card reordering
+  const handleDragStart = (e, id) => {
+    setDragId(id)
+    e.dataTransfer.effectAllowed = 'move'
+  }
+
+  const handleDragOver = (e) => {
+    e.preventDefault()
+    e.dataTransfer.dropEffect = 'move'
+  }
+
+  const handleDropOn = (e, targetId) => {
+    e.preventDefault()
+    if (dragId == null) return
+    if (dragId === targetId) return setDragId(null)
+
+    setProducts((prev) => {
+      const items = [...prev]
+      const from = items.findIndex((i) => i.id === dragId)
+      const to = items.findIndex((i) => i.id === targetId)
+      if (from === -1 || to === -1) return prev
+      const [moved] = items.splice(from, 1)
+      items.splice(to, 0, moved)
+      return items
+    })
+
+    setDragId(null)
+  }
 
   const handleSearchChange = (e) => {
     setQuery(e.target.value)
@@ -231,7 +278,7 @@ export default function App() {
   return (
     <div className={`min-h-screen p-4 md:p-8 ${theme === 'blue' ? 'bg-blue-400 text-white' : 'bg-slate-50 text-slate-900'}`}>
       <div className="max-w-6xl mx-auto">
-        <header className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 mb-6">
+        <header className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 mb-6 z-50">
           <div>
             <h1 className="text-2xl md:text-3xl font-semibold">Product Management Dashboard</h1>
             <p className="text-sm text-slate-500">Manage your in-memory product catalog — responsive and accessible.</p>
@@ -284,7 +331,9 @@ export default function App() {
                   ) : (
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                       {paginated.map((p) => (
-                        <ProductCard key={p.id} product={p} onEdit={() => openEditForm(p)} onDelete={() => handleDelete(p.id)} theme={theme} />
+                        <div key={p.id} draggable onDragStart={(e) => handleDragStart(e, p.id)} onDragOver={handleDragOver} onDrop={(e) => handleDropOn(e, p.id)}>
+                          <ProductCard product={p} onEdit={() => openEditForm(p)} onDelete={() => handleDelete(p.id)} theme={theme} />
+                        </div>
                       ))}
                     </div>
                   )}
